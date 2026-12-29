@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>极简手机提词器 · muse-tools</title>
+<style>
+  :root {
+    --bg: #0b0d10;
+    --panel: #15181d;
+    --panel-2: #1d2128;
+    --text: #f5f7fa;
+    --muted: #9aa4b2;
+    --accent: #4da3ff;
+    --accent-ink: #06121f;
+    --border: #2a3038;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    flex: none;
+  }
+  header a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  header a:hover { color: var(--text); }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+
+  /* ---------- 提词舞台 ---------- */
+  #stage {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #stage::after {
+    /* 中央阅读参考线 */
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    border-top: 1px dashed rgba(77, 163, 255, .35);
+    pointer-events: none;
+  }
+  #scroller {
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    padding: 45vh 6vw 55vh;
+    will-change: transform;
+  }
+  #script-view {
+    margin: 0 auto;
+    max-width: 900px;
+    font-weight: 600;
+    line-height: 1.6;
+    letter-spacing: .02em;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  #countdown {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: min(38vw, 220px);
+    font-weight: 800;
+    color: var(--accent);
+    background: rgba(11, 13, 16, .72);
+    z-index: 3;
+  }
+  #countdown.show { display: flex; }
+  #hint {
+    position: absolute;
+    left: 0; right: 0; bottom: 14px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* ---------- 控制面板 ---------- */
+  #panel {
+    flex: none;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    max-height: 46dvh;
+    overflow-y: auto;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .row + .row { margin-top: 12px; }
+  button {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-size: 15px;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  button:active { transform: scale(.98); }
+  #btn-play {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+    flex: 1;
+    min-width: 140px;
+  }
+  .control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .control label { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .control output {
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    min-width: 52px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  input[type="range"] { flex: 1; min-width: 80px; accent-color: var(--accent); height: 32px; }
+  input[type="number"] {
+    width: 72px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 15px;
+  }
+  .switch { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; color: var(--muted); }
+  .switch input { width: 20px; height: 20px; accent-color: var(--accent); }
+  details { margin-top: 12px; }
+  summary { color: var(--muted); font-size: 14px; cursor: pointer; padding: 4px 0; }
+  textarea {
+    width: 100%;
+    min-height: 120px;
+    margin-top: 8px;
+    padding: 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.6;
+    resize: vertical;
+    font-family: inherit;
+  }
+  @media (min-width: 860px) {
+    #panel { padding-left: max(16px, calc(50vw - 460px)); padding-right: max(16px, calc(50vw - 460px)); }
+    header { padding-left: max(16px, calc(50vw - 460px)); padding-right: max(16px, calc(50vw - 460px)); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a href="../../">← 工具导航</a>
+  <h1>极简手机提词器</h1>
+</header>
+
+<main id="stage" aria-label="提词区域，点击可暂停或继续">
+  <div id="scroller"><p id="script-view"></p></div>
+  <div id="countdown" aria-live="polite"></div>
+  <div id="hint">点击提词区域可暂停 / 继续 · 空格键也可控制</div>
+</main>
+
+<section id="panel">
+  <div class="row">
+    <button id="btn-play" type="button">▶ 开始提词</button>
+    <button id="btn-reset" type="button">重置</button>
+    <button id="btn-fullscreen" type="button">全屏</button>
+  </div>
+  <div class="row">
+    <div class="control">
+      <label for="font-size">字号</label>
+      <input id="font-size" type="range" min="24" max="96" step="2">
+      <output id="font-size-out"></output>
+    </div>
+    <div class="control">
+      <label for="speed">滚速</label>
+      <input id="speed" type="range" min="10" max="200" step="5">
+      <output id="speed-out"></output>
+    </div>
+  </div>
+  <div class="row">
+    <div class="control" style="flex:0 1 auto">
+      <label for="countdown-sec">倒计时（秒）</label>
+      <input id="countdown-sec" type="number" min="0" max="60" step="1" inputmode="numeric">
+    </div>
+    <label class="switch" for="mirror">
+      <input id="mirror" type="checkbox"> 镜像模式（配合提词器反光玻璃）
+    </label>
+  </div>
+  <details id="editor" open>
+    <summary>编辑提词稿</summary>
+    <textarea id="script-input" placeholder="把要念的稿子粘贴到这里……"></textarea>
+  </details>
+</section>
+
+<script>
+(function () {
+  "use strict";
+  var STORAGE_KEY = "muse-tools-teleprompter";
+  var DEFAULT_SCRIPT = "欢迎使用极简手机提词器。\n\n把你的稿子粘贴到下方编辑框，调好字号和滚动速度，设置好倒计时，点击「开始提词」即可。\n\n如果配合提词器反光玻璃使用，记得打开镜像模式。\n\n祝录制顺利！";
+
+  var stage = document.getElementById("stage");
+  var scroller = document.getElementById("scroller");
+  var view = document.getElementById("script-view");
+  var input = document.getElementById("script-input");
+  var btnPlay = document.getElementById("btn-play");
+  var btnReset = document.getElementById("btn-reset");
+  var btnFullscreen = document.getElementById("btn-fullscreen");
+  var fontRange = document.getElementById("font-size");
+  var fontOut = document.getElementById("font-size-out");
+  var speedRange = document.getElementById("speed");
+  var speedOut = document.getElementById("speed-out");
+  var countdownInput = document.getElementById("countdown-sec");
+  var countdownEl = document.getElementById("countdown");
+  var mirrorToggle = document.getElementById("mirror");
+  var editor = document.getElementById("editor");
+
+  var state = {
+    script: DEFAULT_SCRIPT,
+    fontSize: window.innerWidth < 640 ? 36 : 52,
+    speed: 45,          // px / 秒
+    countdown: 3,       // 秒，0 表示不倒计时
+    mirror: false
+  };
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if (saved && typeof saved === "object") {
+      for (var k in state) if (k in saved) state[k] = saved[k];
+    }
+  } catch (e) { /* 忽略损坏的本地设置 */ }
+
+  var offset = 0;        // 已滚动距离 px
+  var playing = false;
+  var counting = false;
+  var rafId = null;
+  var lastTs = null;
+  var countdownTimer = null;
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  function maxOffset() {
+    return Math.max(0, scroller.scrollHeight - stage.clientHeight);
+  }
+  function render() {
+    view.textContent = state.script || "（暂无稿件，请在下方编辑框输入）";
+    view.style.fontSize = state.fontSize + "px";
+    offset = clamp(offset, 0, maxOffset());
+    scroller.style.transform =
+      "translateY(" + (-offset) + "px)" + (state.mirror ? " scaleX(-1)" : "");
+  }
+  function syncControls() {
+    fontRange.value = state.fontSize;
+    fontOut.textContent = state.fontSize + "px";
+    speedRange.value = state.speed;
+    speedOut.textContent = state.speed + "px/秒";
+    countdownInput.value = state.countdown;
+    mirrorToggle.checked = state.mirror;
+    if (input.value !== state.script) input.value = state.script;
+  }
+  function setPlayLabel() {
+    btnPlay.textContent = counting ? "✕ 取消倒计时"
+      : playing ? "⏸ 暂停"
+      : offset > 0 && offset < maxOffset() ? "▶ 继续提词"
+      : "▶ 开始提词";
+  }
+
+  function tick(ts) {
+    if (!playing) return;
+    if (lastTs === null) lastTs = ts;
+    var dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    offset += state.speed * dt;
+    if (offset >= maxOffset()) {
+      offset = maxOffset();
+      render();
+      pause();
+      btnPlay.textContent = "↺ 重新开始";
+      return;
+    }
+    render();
+    rafId = requestAnimationFrame(tick);
+  }
+  function startScrolling() {
+    playing = true;
+    lastTs = null;
+    editor.open = false;
+    setPlayLabel();
+    rafId = requestAnimationFrame(tick);
+  }
+  function pause() {
+    playing = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+    setPlayLabel();
+  }
+  function cancelCountdown() {
+    counting = false;
+    if (countdownTimer) clearInterval(countdownTimer);
+    countdownTimer = null;
+    countdownEl.classList.remove("show");
+    setPlayLabel();
+  }
+  function play() {
+    if (offset >= maxOffset() && maxOffset() > 0) offset = 0; // 播完后重新开始
+    var seconds = Math.round(clamp(Number(state.countdown) || 0, 0, 60));
+    if (offset === 0 && seconds > 0) {
+      counting = true;
+      setPlayLabel();
+      var remain = seconds;
+      countdownEl.textContent = remain;
+      countdownEl.classList.add("show");
+      countdownTimer = setInterval(function () {
+        remain -= 1;
+        if (remain <= 0) {
+          cancelCountdown();
+          startScrolling();
+        } else {
+          countdownEl.textContent = remain;
+        }
+      }, 1000);
+    } else {
+      startScrolling();
+    }
+  }
+  function toggle() {
+    if (counting) cancelCountdown();
+    else if (playing) pause();
+    else play();
+  }
+  function reset() {
+    cancelCountdown();
+    pause();
+    offset = 0;
+    render();
+    setPlayLabel();
+  }
+
+  btnPlay.addEventListener("click", toggle);
+  btnReset.addEventListener("click", reset);
+  stage.addEventListener("click", function () {
+    if (playing || counting) toggle();
+    else if (offset > 0) play();
+  });
+  btnFullscreen.addEventListener("click", function () {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(function () {});
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    var tag = (e.target && e.target.tagName) || "";
+    if (tag === "TEXTAREA" || tag === "INPUT") return;
+    if (e.code === "Space") { e.preventDefault(); toggle(); }
+    if (e.code === "ArrowUp") { state.speed = clamp(state.speed + 5, 10, 200); syncControls(); save(); }
+    if (e.code === "ArrowDown") { state.speed = clamp(state.speed - 5, 10, 200); syncControls(); save(); }
+  });
+
+  input.addEventListener("input", function () {
+    state.script = input.value;
+    save();
+    render();
+  });
+  fontRange.addEventListener("input", function () {
+    state.fontSize = Number(fontRange.value);
+    fontOut.textContent = state.fontSize + "px";
+    save();
+    render();
+  });
+  speedRange.addEventListener("input", function () {
+    state.speed = Number(speedRange.value);
+    speedOut.textContent = state.speed + "px/秒";
+    save();
+  });
+  countdownInput.addEventListener("change", function () {
+    state.countdown = Math.round(clamp(Number(countdownInput.value) || 0, 0, 60));
+    countdownInput.value = state.countdown;
+    save();
+  });
+  mirrorToggle.addEventListener("change", function () {
+    state.mirror = mirrorToggle.checked;
+    save();
+    render();
+  });
+  window.addEventListener("resize", render);
+
+  syncControls();
+  render();
+  setPlayLabel();
+})();
+</script>
+</body>
+</html>

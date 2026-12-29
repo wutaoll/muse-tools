@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>muse-tools · 小工具导航</title>
+<style>
+  :root {
+    --bg: #0b0d10;
+    --panel: #15181d;
+    --panel-2: #1d2128;
+    --text: #f5f7fa;
+    --muted: #9aa4b2;
+    --accent: #4da3ff;
+    --border: #2a3038;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    padding: calc(32px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 28px; line-height: 1.6; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    display: block;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .card:hover, .card:focus-visible { border-color: var(--accent); background: var(--panel-2); }
+  .card .icon { font-size: 30px; line-height: 1; }
+  .card h2 { font-size: 18px; margin: 12px 0 6px; }
+  .card p { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0; }
+  .card .go { color: var(--accent); font-size: 14px; margin-top: 14px; display: inline-block; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 32px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>muse-tools</h1>
+  <p class="sub">一组单文件纯前端小工具，打开就能用，无需安装。每个工具都在 <code>tools/</code> 下有自己的目录，后续可以继续往里添加。</p>
+
+  <div class="grid">
+    <a class="card" href="tools/teleprompter/">
+      <div class="icon" aria-hidden="true">🎬</div>
+      <h2>极简手机提词器</h2>
+      <p>粘贴稿子即可滚动提词，支持调字号、滚速、镜像模式和自定义倒计时，适配手机与电脑浏览器。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+    <!-- 新增工具时，在这里复制一张卡片，改好链接、标题和简介即可。 -->
+  </div>
+
+  <footer>所有工具均为纯前端实现，数据只保存在你自己的浏览器本地。</footer>
+</div>
+</body>
+</html>
