@@ -8,10 +8,11 @@
 | 工具 | 路径 | 说明 |
 | --- | --- | --- |
 | 极简手机提词器 | [`tools/teleprompter/`](tools/teleprompter/) | 粘贴稿子即可滚动提词，支持调字号、滚速、镜像模式和自定义倒计时，适配手机与电脑浏览器 |
+| 口播稿时长估算 | [`tools/script-duration/`](tools/script-duration/) | 粘贴稿子即可估算慢速、正常、快速三种语速的口播时长，并按目标时长提示需要删减或补充的字数，支持一键复制去空行后的稿子 |
 
 ## 访问方式
 
-- **在线访问**：本仓库配置了 GitHub Pages 自动部署，推送到 `main` 分支后会自动发布。部署完成后，可在仓库的 **Settings → Pages** 中查看访问地址；工具导航首页即为站点根路径，提词器位于其 `tools/teleprompter/` 子路径下。
+- **在线访问**：本仓库配置了 GitHub Pages 自动部署，推送到 `main` 分支后会自动发布。部署完成后，可在仓库的 **Settings → Pages** 中查看访问地址；工具导航首页即为站点根路径，各工具位于其 `tools/` 子路径下。
 - **本地访问**：克隆或下载本仓库后，直接用浏览器打开根目录的 `index.html` 即可进入工具导航首页，再点进对应工具；也可以直接打开某个工具目录下的 `index.html`。
 
 ## 目录结构
@@ -20,8 +21,10 @@
 .
 ├── index.html                  # 工具导航首页
 ├── tools/
-│   └── teleprompter/
-│       └── index.html          # 极简手机提词器（单文件）
+│   ├── teleprompter/
+│   │   └── index.html          # 极简手机提词器（单文件）
+│   └── script-duration/
+│       └── index.html          # 口播稿时长估算（单文件）
 └── .github/
     └── workflows/
         └── pages.yml           # 推送到 main 后自动部署到 GitHub Pages

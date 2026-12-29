@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>口播稿时长估算</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f3ee;--card:#fff;--ink:#22201d;--mut:#7a746c;--acc:#c2410c;--line:#e7e0d6}
+@media(prefers-color-scheme:dark){:root{--bg:#171512;--card:#211e1a;--ink:#f2ede6;--mut:#a39a8f;--acc:#fb923c;--line:#37312b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 48px}h1{font-size:26px;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 18px}
+textarea{width:100%;min-height:220px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.card b{display:block;font-size:24px}.card span{color:var(--mut);font-size:13px}
+label{display:block;margin:14px 0 6px;color:var(--mut);font-size:14px}input[type=range]{width:100%;accent-color:var(--acc)}
+button{margin-top:16px;padding:10px 18px;border:0;border-radius:999px;background:var(--acc);color:#fff;font:inherit;cursor:pointer}
+#tip{margin-top:14px;padding:12px 14px;border-left:3px solid var(--acc);background:var(--card);border-radius:0 12px 12px 0}
+</style></head><body><main>
+<h1>口播稿时长估算</h1><p class="sub">粘贴稿子，立刻知道念出来大概多久。纯本地计算，不上传。</p>
+<textarea id="t" placeholder="把口播稿粘贴到这里……"></textarea>
+<div class="grid">
+<div class="card"><b id="chars">0</b><span>有效字数（不含空白）</span></div>
+<div class="card"><b id="slow">0:00</b><span>慢速念 · 180 字/分钟</span></div>
+<div class="card"><b id="mid">0:00</b><span>正常念 · 240 字/分钟</span></div>
+<div class="card"><b id="fast">0:00</b><span>快速念 · 300 字/分钟</span></div>
+</div>
+<label>目标时长：<b id="targetLabel">60</b> 秒（按正常语速）</label>
+<input type="range" id="target" min="15" max="600" step="15" value="60">
+<div id="tip">粘贴稿子后，这里会告诉你需要删减或还能补充多少字。</div>
+<button id="copy">复制整理后的稿子（去空行）</button>
+<script>
+const $=id=>document.getElementById(id), fmt=s=>Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0");
+function update(){
+  const text=$("t").value, n=text.replace(/\s/g,"").length, target=+$("target").value;
+  $("chars").textContent=n; $("targetLabel").textContent=target;
+  $("slow").textContent=fmt(n/180*60); $("mid").textContent=fmt(n/240*60); $("fast").textContent=fmt(n/300*60);
+  const fit=Math.round(target/60*240), diff=n-fit;
+  $("tip").textContent=!n?"粘贴稿子后，这里会告诉你需要删减或还能补充多少字。"
+    :diff>0?`按正常语速念约 ${fmt(n/240*60)}，比目标长。删掉约 ${diff} 字就能压到 ${target} 秒。`
+    :diff<0?`按正常语速念约 ${fmt(n/240*60)}，离目标还差约 ${-diff} 字，可以再补充一点。`
+    :`正好！按正常语速念约 ${target} 秒。`;
+}
+$("t").addEventListener("input",update); $("target").addEventListener("input",update); update();
+$("copy").onclick=async()=>{const clean=$("t").value.split(/\n+/).map(s=>s.trim()).filter(Boolean).join("\n");
+  try{await navigator.clipboard.writeText(clean);$("copy").textContent="已复制 ✓";}catch(e){$("copy").textContent="复制失败，请手动选择";}
+  setTimeout(()=>$("copy").textContent="复制整理后的稿子（去空行）",1600);};
+</script></main></body></html>
