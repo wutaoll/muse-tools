@@ -1,6 +1,7 @@
 # muse-tools
 
 一组单文件纯前端小工具：无需安装、无需后端，打开页面就能用。每个工具都放在 `tools/` 下的独立子目录中，方便后续继续添加新工具。
+访问地址：https://wutaoll.github.io/muse-tools/
 
 ## 当前工具
 
